@@ -1,0 +1,120 @@
+.compare-hero { padding-bottom: 34px; }
+.compare-hero h1 { max-width: 920px; }
+
+.comparison-controls {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) 150px auto;
+  align-items: end;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.comparison-controls label { display: grid; gap: 8px; }
+.comparison-controls label span { color: var(--muted); font-size: 11px; }
+
+.comparison-controls select,
+.comparison-controls button {
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0d1c17;
+  color: var(--text);
+  font: inherit;
+}
+
+.comparison-controls select { width: 100%; padding: 0 12px; }
+.comparison-controls button {
+  padding: 0 22px;
+  border-color: rgba(120, 230, 175, 0.35);
+  background: var(--mint-soft);
+  color: var(--mint);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.company-comparison {
+  min-width: 0;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.comparison-company-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.comparison-company-head h2 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 540;
+  letter-spacing: -0.035em;
+}
+
+.comparison-company-head p { margin: 0; color: var(--muted); font-size: 12px; }
+.profile-link { color: var(--mint); font-size: 11px; white-space: nowrap; }
+
+.comparison-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 1px 0 26px;
+  background: var(--line);
+}
+
+.comparison-metric { min-width: 0; padding: 18px 0; background: #101f1a; }
+.comparison-metric:nth-child(odd) { padding-right: 18px; }
+.comparison-metric:nth-child(even) { padding-left: 18px; }
+.comparison-metric span,
+.comparison-metric small { display: block; color: var(--muted); font-size: 11px; }
+.comparison-metric strong { display: block; margin: 9px 0 5px; font-size: 25px; font-weight: 540; }
+.comparison-section { margin-top: 26px; }
+.comparison-section h3 { margin: 0 0 12px; font-size: 13px; font-weight: 650; }
+
+.technology-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.technology-row small { color: var(--muted); }
+.insight {
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid rgba(120, 230, 175, 0.17);
+  border-radius: 9px;
+  background: rgba(120, 230, 175, 0.045);
+}
+
+.insight span,
+.insight small { display: block; }
+.insight span { font-size: 12px; line-height: 1.45; }
+.insight small { margin-top: 7px; color: var(--muted); font-size: 10px; }
+
+@media (max-width: 900px) {
+  .comparison-controls { grid-template-columns: 1fr 1fr; }
+  .comparison-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 580px) {
+  .comparison-controls { grid-template-columns: 1fr; }
+  .company-comparison { padding: 21px; }
+}

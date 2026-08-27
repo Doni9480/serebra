@@ -1,0 +1,73 @@
+{
+  "source": {
+    "platform": "Acme Careers",
+    "url": "https://acme.example/careers"
+  },
+  "recalculate_days": 30,
+  "vacancies": [
+    {
+      "external_id": "old-1",
+      "title": "Backend Engineer",
+      "description": "Python, PostgreSQL and Docker",
+      "url": "https://acme.example/jobs/old-1",
+      "location": "New York",
+      "country": "United States",
+      "published_at": "2026-01-12T09:00:00Z"
+    },
+    {
+      "external_id": "old-2",
+      "title": "Machine Learning Engineer",
+      "description": "Python and PyTorch",
+      "url": "https://acme.example/jobs/old-2",
+      "location": "New York",
+      "country": "United States",
+      "published_at": "2026-01-18T09:00:00Z"
+    },
+    {
+      "external_id": "old-3",
+      "title": "Frontend Engineer",
+      "description": "React and TypeScript",
+      "url": "https://acme.example/jobs/old-3",
+      "location": "London",
+      "country": "United Kingdom",
+      "published_at": "2026-01-24T09:00:00Z"
+    },
+    {
+      "external_id": "new-1",
+      "title": "Senior Machine Learning Engineer",
+      "description": "Python, PyTorch, CUDA and Kubernetes",
+      "url": "https://acme.example/jobs/new-1",
+      "location": "Dubai",
+      "country": "United Arab Emirates",
+      "published_at": "2026-02-14T09:00:00Z"
+    },
+    {
+      "external_id": "new-2",
+      "title": "MLOps Engineer",
+      "description": "Deploy LLM inference with vLLM, Docker and Kubernetes",
+      "url": "https://acme.example/jobs/new-2",
+      "location": "Dubai",
+      "country": "United Arab Emirates",
+      "published_at": "2026-02-20T09:00:00Z"
+    },
+    {
+      "external_id": "new-3",
+      "title": "AI Engineer",
+      "description": "Build RAG products with Python, PyTorch and LangChain",
+      "url": "https://acme.example/jobs/new-3",
+      "location": "Dubai",
+      "country": "United Arab Emirates",
+      "published_at": "2026-02-24T09:00:00Z"
+    },
+    {
+      "external_id": "new-4",
+      "title": "ML Platform Engineer",
+      "description": "CUDA, PyTorch, AWS and Kubernetes",
+      "url": "https://acme.example/jobs/new-4",
+      "location": "Dubai",
+      "country": "United Arab Emirates",
+      "published_at": "2026-03-01T09:00:00Z"
+    }
+  ]
+}
+

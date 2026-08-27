@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#09130f" />
+    <title>Serebra · Сравнение компаний</title>
+    <link rel="stylesheet" href="/static/dashboard.css" />
+    <link rel="stylesheet" href="/static/comparison.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+    <main class="shell">
+      <nav class="topbar" aria-label="Основная навигация">
+        <a class="brand" href="/market" aria-label="Рыночный дашборд Serebra">
+          <span class="brand-mark">S</span><span>Serebra</span>
+        </a>
+        <div class="nav-links">
+          <a href="/market">Рынок</a>
+          <a class="active" href="/compare">Сравнение</a>
+          <a href="/docs">API</a>
+        </div>
+      </nav>
+
+      <section class="hero compare-hero">
+        <div>
+          <p class="eyebrow">Сопоставимые публичные наблюдения</p>
+          <h1>Сравнение компаний</h1>
+          <p id="period-label" class="hero-meta">
+            Выберите две компании для анализа на едином временном окне.
+          </p>
+        </div>
+      </section>
+
+      <section class="comparison-controls" aria-label="Параметры сравнения">
+        <label><span>Первая компания</span><select id="company-a"></select></label>
+        <label><span>Вторая компания</span><select id="company-b"></select></label>
+        <label>
+          <span>Период</span>
+          <select id="days">
+            <option value="7">7 дней</option>
+            <option value="30" selected>30 дней</option>
+            <option value="90">90 дней</option>
+            <option value="180">6 месяцев</option>
+            <option value="365">1 год</option>
+          </select>
+        </label>
+        <button id="compare-button" type="button">Сравнить</button>
+      </section>
+
+      <div id="error" class="error" role="alert" hidden></div>
+      <section id="comparison" class="comparison-grid" aria-live="polite"></section>
+
+      <footer>
+        <span>Все компании сравниваются относительно одной последней наблюдаемой даты.</span>
+        <a href="/docs#/comparison">Открыть API →</a>
+      </footer>
+    </main>
+    <script src="/static/comparison.js" defer></script>
+  </body>
+</html>

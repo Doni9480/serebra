@@ -1,0 +1,269 @@
+.market-hero h1 {
+  max-width: 840px;
+}
+
+.market-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.section-panel {
+  margin-top: 20px;
+}
+
+.market-rank li {
+  grid-template-columns: 30px minmax(0, 1fr) auto auto;
+}
+
+.market-count {
+  color: #c6d6ce;
+  font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.compact-empty {
+  min-height: 120px;
+}
+
+.distribution {
+  display: grid;
+  gap: 22px;
+}
+
+.distribution-row {
+  display: grid;
+  gap: 9px;
+}
+
+.distribution-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  font-size: 13px;
+}
+
+.distribution-label span:last-child {
+  color: var(--muted);
+  font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.distribution-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.distribution-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #55ce98, var(--mint));
+}
+
+.safety-label {
+  padding: 6px 9px;
+  border: 1px solid rgba(231, 189, 117, 0.24);
+  border-radius: 6px;
+  color: var(--amber);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.salary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.salary-card {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgba(5, 14, 11, 0.34);
+}
+
+.salary-card.normalized {
+  border-color: rgba(112, 226, 174, 0.28);
+  background: linear-gradient(145deg, rgba(35, 105, 76, 0.18), rgba(5, 14, 11, 0.42));
+}
+
+.salary-warning {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--amber);
+  font-size: 11px;
+}
+
+.salary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.currency-badge {
+  padding: 5px 7px;
+  border-radius: 5px;
+  background: var(--mint-soft);
+  color: var(--mint);
+  font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.salary-sample,
+.salary-card small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.salary-card > strong {
+  display: block;
+  margin: 25px 0 4px;
+  overflow: hidden;
+  font-size: clamp(22px, 2.4vw, 32px);
+  font-weight: 540;
+  letter-spacing: -0.045em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.salary-range {
+  margin: 20px 0;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: #c6d6ce;
+  font-size: 11px;
+}
+
+.salary-roles {
+  display: grid;
+  gap: 10px;
+}
+
+.salary-roles div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.salary-roles div span:first-child {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collector-runs {
+  display: grid;
+}
+
+.collector-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.65fr) 100px minmax(180px, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  min-height: 64px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.collector-row:first-child {
+  border-top: 0;
+}
+
+.collector-row strong,
+.collector-row small {
+  display: block;
+}
+
+.collector-row strong {
+  text-transform: capitalize;
+}
+
+.collector-row small,
+.run-timing {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.run-status {
+  justify-self: start;
+  padding: 5px 7px;
+  border-radius: 5px;
+  background: var(--mint-soft);
+  color: var(--mint);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.run-status.failed {
+  background: rgba(238, 142, 136, 0.1);
+  color: var(--red);
+}
+
+.run-status.running {
+  background: rgba(231, 189, 117, 0.1);
+  color: var(--amber);
+}
+
+.run-metrics {
+  overflow: hidden;
+  color: #c6d6ce;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.api-link {
+  color: var(--mint);
+  font-size: 11px;
+}
+
+@media (max-width: 1000px) {
+  .market-grid,
+  .salary-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .market-grid article:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .collector-row {
+    grid-template-columns: minmax(130px, 0.7fr) 100px minmax(160px, 1fr);
+  }
+
+  .run-timing {
+    display: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .market-grid,
+  .salary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .market-grid article:last-child {
+    grid-column: auto;
+  }
+
+  .collector-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px 14px;
+    padding: 14px 0;
+  }
+
+  .run-metrics {
+    grid-column: 1 / -1;
+  }
+
+  .safety-label {
+    display: none;
+  }
+}

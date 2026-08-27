@@ -1,0 +1,1 @@
+"""Public vacancy source collectors."""

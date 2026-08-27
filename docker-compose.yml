@@ -1,0 +1,54 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: serebra
+      POSTGRES_USER: serebra
+      POSTGRES_PASSWORD: serebra
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U serebra -d serebra"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build: .
+    environment:
+      SEREBRA_ENVIRONMENT: production
+      SEREBRA_DATABASE_URL: postgresql+psycopg://serebra:serebra@db:5432/serebra
+      SEREBRA_GITHUB_TOKEN: ${SEREBRA_GITHUB_TOKEN:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  devkg-poller:
+    build: .
+    command: ["uv", "run", "python", "-m", "scripts.poll_devkg"]
+    environment:
+      SEREBRA_ENVIRONMENT: production
+      SEREBRA_DATABASE_URL: postgresql+psycopg://serebra:serebra@db:5432/serebra
+      SEREBRA_DEVKG_POLL_INTERVAL_SECONDS: 900
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
