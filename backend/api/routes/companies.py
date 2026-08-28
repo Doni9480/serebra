@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from backend.api.serializers import hypothesis_read, signal_read
 from backend.collectors.github import GITHUB_API_ROOT, collect_github_repositories
 from backend.collectors.greenhouse import GREENHOUSE_API_ROOT, CollectorError, collect_greenhouse
+from backend.collectors.web_feed import collect_web_feed
 from backend.core.config import get_settings
 from backend.db.base import get_session
 from backend.db.models import (
@@ -21,6 +22,7 @@ from backend.db.models import (
     HypothesisEvidence,
     Signal,
     Vacancy,
+    WebPublication,
 )
 from backend.schemas.company import (
     CompanyConsolidationRead,
@@ -52,6 +54,12 @@ from backend.schemas.vacancy import (
     VacancyImportResponse,
     VacancyRead,
 )
+from backend.schemas.web import (
+    PublicationTopicTrend,
+    WebFeedCollectRequest,
+    WebFeedCollectResponse,
+    WebPublicationDetail,
+)
 from backend.services.collector_runs import finish_collector_run, start_collector_run
 from backend.services.company_consolidation import (
     consolidate_duplicate_companies,
@@ -63,6 +71,8 @@ from backend.services.github_ingestion import import_github_snapshot
 from backend.services.github_intelligence import github_technology_trends
 from backend.services.ingestion import import_vacancies
 from backend.services.intelligence import percentage_change, period_vacancies
+from backend.services.web_ingestion import import_web_feed
+from backend.services.web_intelligence import publication_topic_trends
 
 router = APIRouter(prefix="/companies", tags=["companies"])
 
@@ -111,6 +121,10 @@ def _summary(session: Session, company: Company) -> CompanySummary:
                 GitHubRepository.company_id == company.id,
                 GitHubRepository.status != "unavailable",
             )
+        )
+        or 0,
+        "publication_count": session.scalar(
+            select(func.count(WebPublication.id)).where(WebPublication.company_id == company.id)
         )
         or 0,
     }
@@ -379,6 +393,91 @@ async def collect_company_github(
     )
 
 
+@router.post("/{company_id}/collectors/web-feed", response_model=WebFeedCollectResponse)
+async def collect_company_web_feed(
+    company_id: int,
+    payload: WebFeedCollectRequest,
+    session: Session = Depends(get_session),
+):
+    company = _company_or_404(session, company_id)
+    settings = get_settings()
+    run = start_collector_run(
+        session,
+        collector="web_feed",
+        source_url=payload.feed_url,
+        company_id=company.id,
+        triggered_by="api",
+        parameters=payload.model_dump(),
+    )
+    session.commit()
+    try:
+        snapshot = await collect_web_feed(
+            payload.feed_url,
+            source_kind=payload.source_kind,
+            max_entries=payload.max_entries,
+            timeout_seconds=settings.collector_timeout_seconds,
+            max_response_bytes=settings.web_feed_max_response_bytes,
+        )
+    except ValueError as exc:
+        finish_collector_run(run, status="failed", error_message=str(exc))
+        session.commit()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except CollectorError as exc:
+        finish_collector_run(run, status="failed", error_message=str(exc))
+        session.commit()
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    except Exception as exc:
+        finish_collector_run(run, status="failed", error_message=str(exc))
+        session.commit()
+        raise
+
+    try:
+        result = import_web_feed(
+            session,
+            company,
+            snapshot,
+            recalculate_days=payload.recalculate_days,
+        )
+        metrics = {
+            "feed_format": snapshot.feed_format,
+            "truncated": snapshot.truncated,
+            "received": result.received,
+            "imported": result.imported,
+            "duplicates": result.duplicates,
+            "events_created": result.events_created,
+            "signals_created": result.signals_created,
+            "hypotheses_created": result.hypotheses_created,
+        }
+        finish_collector_run(run, status="succeeded", metrics=metrics)
+        session.commit()
+    except Exception as exc:
+        session.rollback()
+        failed_run = session.get(CollectorRun, run.id)
+        if failed_run is not None:
+            finish_collector_run(failed_run, status="failed", error_message=str(exc))
+            session.commit()
+        raise
+
+    return WebFeedCollectResponse(
+        collector_run_id=run.id,
+        company_id=company.id,
+        source_kind=snapshot.source_kind,
+        feed_url=snapshot.feed_url,
+        platform=snapshot.platform,
+        site_url=snapshot.site_url,
+        feed_format=snapshot.feed_format,
+        collected_at=snapshot.collected_at,
+        truncated=snapshot.truncated,
+        received=result.received,
+        imported=result.imported,
+        duplicates=result.duplicates,
+        events_created=result.events_created,
+        signals_created=result.signals_created,
+        hypotheses_created=result.hypotheses_created,
+        publications=result.publications,
+    )
+
+
 @router.get(
     "/{company_id}/github/repositories",
     response_model=list[GitHubRepositoryRead],
@@ -419,6 +518,58 @@ async def get_github_technologies(
 ):
     company = _company_or_404(session, company_id)
     return github_technology_trends(session, company.id, days=days, limit=limit)
+
+
+@router.get(
+    "/{company_id}/publications",
+    response_model=list[WebPublicationDetail],
+)
+async def get_publications(
+    company_id: int,
+    source_kind: str | None = Query(
+        default=None,
+        pattern="^(engineering_blog|official_website)$",
+    ),
+    limit: int = Query(default=100, ge=1, le=1000),
+    offset: int = Query(default=0, ge=0),
+    session: Session = Depends(get_session),
+):
+    company = _company_or_404(session, company_id)
+    statement = (
+        select(WebPublication)
+        .where(WebPublication.company_id == company.id)
+        .options(selectinload(WebPublication.document))
+        .order_by(WebPublication.published_at.desc())
+        .offset(offset)
+        .limit(limit)
+    )
+    if source_kind:
+        statement = statement.where(WebPublication.source_kind == source_kind)
+    return list(session.scalars(statement))
+
+
+@router.get(
+    "/{company_id}/publication-topics",
+    response_model=list[PublicationTopicTrend],
+)
+async def get_publication_topics(
+    company_id: int,
+    days: int = Query(default=90, ge=7, le=365),
+    limit: int = Query(default=20, ge=1, le=100),
+    source_kind: str | None = Query(
+        default=None,
+        pattern="^(engineering_blog|official_website)$",
+    ),
+    session: Session = Depends(get_session),
+):
+    company = _company_or_404(session, company_id)
+    return publication_topic_trends(
+        session,
+        company.id,
+        days=days,
+        limit=limit,
+        source_kind=source_kind,
+    )
 
 
 @router.get("/{company_id}/vacancies", response_model=list[VacancyRead])
@@ -584,6 +735,8 @@ async def get_timeline(
         "repository_reappeared": "Repository reappeared",
         "github_create": "GitHub resource created",
         "github_release": "New GitHub release",
+        "engineering_blog_publication": "New engineering blog post",
+        "official_website_publication": "New official publication",
     }
     items = [
         TimelineItem(

@@ -40,6 +40,9 @@ class Company(TimestampMixin, Base):
     github_repositories: Mapped[list["GitHubRepository"]] = relationship(
         back_populates="company", cascade="all, delete-orphan"
     )
+    web_publications: Mapped[list["WebPublication"]] = relationship(
+        back_populates="company", cascade="all, delete-orphan"
+    )
     events: Mapped[list["Event"]] = relationship(
         back_populates="company", cascade="all, delete-orphan"
     )
@@ -118,6 +121,9 @@ class Document(TimestampMixin, Base):
         back_populates="document", cascade="all, delete-orphan", uselist=False
     )
     github_repository: Mapped["GitHubRepository | None"] = relationship(
+        back_populates="document", cascade="all, delete-orphan", uselist=False
+    )
+    web_publication: Mapped["WebPublication | None"] = relationship(
         back_populates="document", cascade="all, delete-orphan", uselist=False
     )
     events: Mapped[list["Event"]] = relationship(
@@ -211,6 +217,47 @@ class GitHubRepository(TimestampMixin, Base):
 
     company: Mapped[Company] = relationship(back_populates="github_repositories")
     document: Mapped[Document] = relationship(back_populates="github_repository")
+
+
+class WebPublication(TimestampMixin, Base):
+    __tablename__ = "web_publications"
+    __table_args__ = (
+        Index("ix_web_publications_company_published", "company_id", "published_at"),
+        Index("ix_web_publications_company_kind", "company_id", "source_kind"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"), index=True
+    )
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), unique=True
+    )
+    source_kind: Mapped[str] = mapped_column(String(40), index=True)
+    author: Mapped[str | None] = mapped_column(String(300))
+    summary: Mapped[str | None] = mapped_column(Text)
+    content: Mapped[str | None] = mapped_column(Text)
+    categories: Mapped[list[str]] = mapped_column(JSON, default=list)
+    topics: Mapped[list[str]] = mapped_column(JSON, default=list)
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    date_is_inferred: Mapped[bool] = mapped_column(default=False)
+    first_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+    company: Mapped[Company] = relationship(back_populates="web_publications")
+    document: Mapped[Document] = relationship(back_populates="web_publication")
+
+    @property
+    def title(self) -> str:
+        return self.document.title
+
+    @property
+    def url(self) -> str:
+        return self.document.url
 
 
 class CollectorRun(TimestampMixin, Base):

@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     github_token: str | None = None
     github_api_version: str = "2026-03-10"
     github_language_concurrency: int = 5
+    web_feed_max_response_bytes: int = 2_000_000
 
     model_config = SettingsConfigDict(
         env_file=".env",

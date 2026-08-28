@@ -4,9 +4,9 @@ Evidence-first платформа для анализа найма и ранни
 реализует первый сквозной сценарий из спецификации:
 
 ```text
-Telegram / Greenhouse / Vacancy JSON
+Telegram / Greenhouse / Vacancy JSON / GitHub / RSS / Atom
     → raw Document + content hash
-    → normalized Vacancy
+    → normalized Vacancy / Repository / Publication
     → factual Event
     → period-over-period Signal
     → rule-based Hypothesis
@@ -34,6 +34,10 @@ LLM намеренно не участвует в подсчётах и confiden
 - сбор публичных репозиториев, языков, релизов и событий GitHub-организации через REST API;
 - хранение полного GitHub JSON как raw document и нормализованного repository snapshot;
 - GitHub-факты, repository/language/AI/release/push signals и межисточниковое evidence;
+- сбор RSS/Atom с официальных сайтов и engineering-блогов;
+- хранение исходного XML каждой публикации и нормализованных author/summary/content/categories;
+- rule-based извлечение технологий и AI/ML-тематик из first-party публикаций;
+- publication activity/topic/AI signals и межисточниковое evidence с вакансиями и GitHub;
 - сравнение 2–10 компаний по найму и GitHub на одном временном окне;
 - общий market list вакансий разных компаний;
 - period-over-period market summary по ролям, навыкам, компаниям и географии;
@@ -304,6 +308,47 @@ snapshot. Публичная лента GitHub не является real-time �
 evidence-источниками и отдельным source-diversity bonus. Рост релизов или публичных push-событий
 создаёт отдельную осторожную гипотезу о возможном усилении активности поставки.
 
+## Официальные сайты и engineering-блоги
+
+Collector принимает публичный RSS или Atom feed. Тип источника задаётся явно, чтобы evidence не
+смешивал официальный newsroom и технический блог:
+
+```bash
+uv run python -m scripts.collect_web_feed \
+  1 engineering_blog https://engineering.example.com/feed.xml \
+  --max-entries 200 --days 90
+```
+
+То же через API:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/companies/1/collectors/web-feed \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "feed_url":"https://engineering.example.com/feed.xml",
+    "source_kind":"engineering_blog",
+    "max_entries":200,
+    "recalculate_days":90
+  }'
+
+curl 'http://localhost:8000/api/v1/companies/1/publications?source_kind=engineering_blog'
+curl 'http://localhost:8000/api/v1/companies/1/publication-topics?days=90'
+```
+
+Поддерживаются `engineering_blog` и `official_website`. Исходный XML каждой записи остаётся в
+`documents`; отдельно сохраняются очищенный текст, автор, категории, вычисленные rule-based темы и
+признак отсутствующей даты. Публикация без даты остаётся наблюдаемым фактом, но использует время
+первого сбора и получает пониженную confidence.
+
+Collector не загружает произвольные страницы из записи feed-а. URL feed-а проверяется перед каждым
+redirect: localhost, private/special-use IP, credentials и нестандартные порты запрещены; DNS должен
+разрешаться только в публичные адреса. Размер XML ограничен переменной
+`SEREBRA_WEB_FEED_MAX_RESPONSE_BYTES`.
+
+Рост общей частоты публикаций, AI/ML-тематики или конкретной технологии создаёт отдельный сигнал.
+First-party публикации считаются более осторожным evidence, чем вакансии: они могут подтвердить
+межисточниковую гипотезу, но сами по себе не доказывают внедрение технологии или изменение бизнеса.
+
 ## Сравнение компаний
 
 Страница `http://localhost:8000/compare` сравнивает две компании. API поддерживает от 2 до 10
@@ -331,6 +376,9 @@ curl 'http://localhost:8000/api/v1/compare/companies?company_ids=1&company_ids=2
 | `POST` | `/api/v1/companies/{id}/collectors/github` | Публичный GitHub snapshot компании |
 | `GET` | `/api/v1/companies/{id}/github/repositories` | Нормализованные GitHub-репозитории |
 | `GET` | `/api/v1/companies/{id}/github/technologies` | Динамика языков новых репозиториев |
+| `POST` | `/api/v1/companies/{id}/collectors/web-feed` | Собрать RSS/Atom сайта или engineering-блога |
+| `GET` | `/api/v1/companies/{id}/publications` | Нормализованные first-party публикации |
+| `GET` | `/api/v1/companies/{id}/publication-topics` | Динамика тематик публикаций |
 | `GET` | `/api/v1/compare/companies` | Сравнение 2–10 компаний на общем периоде |
 | `POST` | `/api/v1/collectors/devkg` | Сбор вакансий из `@findwork` |
 | `GET` | `/api/v1/market/vacancies` | Общий список вакансий разных компаний |
@@ -359,5 +407,5 @@ uv run ruff format --check .
 uv run pytest -q
 ```
 
-Следующий продуктовый срез: официальные сайты и engineering-блоги как независимые источники
-доказательств для уже существующих сигналов и гипотез.
+Следующий продуктовый срез: пресс-релизы, внешние новости и публичные посты как дополнительные
+независимые источники доказательств.

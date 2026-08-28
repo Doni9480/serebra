@@ -15,9 +15,13 @@ function dateLabel(value) {
 
 function localizeHypothesisTitle(value) {
   return value
+    .replace("AI / ML activity across independent public sources", "Рост AI / ML-активности в независимых источниках")
     .replace("AI / ML activity across hiring and GitHub", "Рост AI / ML-активности в найме и GitHub")
     .replace("AI / ML activity increasing", "Рост AI / ML-активности")
     .replace("Public GitHub delivery activity increasing", "Рост публичной активности поставки в GitHub")
+    .replace("First-party public communication activity increasing", "Рост публичной активности компании")
+    .replace(/^Public activity growing for (.*) across sources$/, "Рост активности в разных источниках: $1")
+    .replace(/^Growing publication focus on /, "Рост фокуса публикаций: ")
     .replace(/^Hiring demand and GitHub activity growing for /, "Рост спроса в найме и GitHub: ")
     .replace(/^Growing GitHub activity in /, "Рост активности GitHub: ")
     .replace("AI / ML hiring acceleration", "Ускорение найма в AI / ML")
@@ -51,6 +55,15 @@ function localizeHypothesisDescription(value) {
   if (value.startsWith("The observed public release or push cadence")) {
     return "Наблюдаемая частота публичных релизов или push-событий может указывать на рост активности поставки. Публичные события GitHub дают лишь частичное подтверждение и не доказывают ускорение всей компании.";
   }
+  if (value.startsWith("The same technologies are increasingly visible")) {
+    return "Одни и те же технологии всё чаще встречаются в нескольких публичных источниках. Независимые доказательства усиливают гипотезу, но не подтверждают переход всей компании окончательно.";
+  }
+  if (value.startsWith("These technologies are appearing more often")) {
+    return "Эти технологии всё чаще появляются в публичных материалах самой компании. Фокус публикаций сам по себе не доказывает внедрение или миграцию.";
+  }
+  if (value.startsWith("The company is publishing more frequently")) {
+    return "Компания стала чаще публиковать материалы на официальном сайте или в engineering-блоге. Это изменение коммуникации, а не доказательство изменения бизнеса.";
+  }
   return value;
 }
 
@@ -62,6 +75,7 @@ function localizeFact(value) {
     .replace(/^(\d+) → (\d+) new public repositories$/, "$1 → $2 новых публичных репозиториев")
     .replace(/^Public releases: (\d+) → (\d+) public GitHub events$/, "Публичные релизы: $1 → $2")
     .replace(/^Public push activity: (\d+) → (\d+) public GitHub events$/, "Публичные push-события: $1 → $2")
+    .replace(/^(.*): (\d+) → (\d+) public publications$/, "$1: $2 → $3 публичных публикаций")
     .replace(/ vacancies$/, " вакансий");
 }
 
@@ -79,6 +93,9 @@ function localizeTimelineTitle(item) {
     "Github Ai Activity": "Рост AI-активности в GitHub",
     "Github Release Growth": "Рост частоты релизов в GitHub",
     "Github Push Activity Growth": "Рост публичной push-активности",
+    "Publication Activity Growth": "Рост активности публикаций",
+    "Publication Ai Activity": "Рост AI-фокуса публикаций",
+    "Publication Technology Growth": "Рост технологии в публикациях",
   };
   if (item.kind === "signal") return signals[item.title] || item.title;
   return item.title
@@ -90,6 +107,8 @@ function localizeTimelineTitle(item) {
     .replace(/^Repository unavailable:/, "Репозиторий недоступен:")
     .replace(/^Repository reappeared:/, "Репозиторий снова доступен:")
     .replace(/^New GitHub release:/, "Новый релиз GitHub:")
+    .replace(/^New engineering blog post:/, "Новая публикация engineering-блога:")
+    .replace(/^New official publication:/, "Новая официальная публикация:")
     .replace(/^GitHub resource created:/, "Создан ресурс GitHub:");
 }
 
@@ -246,6 +265,9 @@ async function loadDashboard() {
   const companyMeta = [company.industry, company.country, company.domain].filter(Boolean);
   if (company.github_repository_count) {
     companyMeta.push(`${company.github_repository_count} публичных GitHub-репозиториев`);
+  }
+  if (company.publication_count) {
+    companyMeta.push(`${company.publication_count} публикаций компании`);
   }
   element("company-meta").textContent = companyMeta.join(" · ") || "Аналитика публичных данных компании";
   element("open-vacancies").textContent = company.open_vacancy_count.toLocaleString();

@@ -38,6 +38,7 @@ class CompanySummary(CompanyRead):
     signal_count: int = 0
     hypothesis_count: int = 0
     github_repository_count: int = 0
+    publication_count: int = 0
 
 
 class CompanyDuplicateCandidate(BaseModel):
@@ -48,6 +49,7 @@ class CompanyDuplicateCandidate(BaseModel):
     domain: str | None
     vacancy_count: int
     github_repository_count: int
+    publication_count: int = 0
 
 
 class CompanyDuplicateGroup(BaseModel):

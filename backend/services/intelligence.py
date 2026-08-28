@@ -271,25 +271,31 @@ def _build_hypotheses(session: Session, company_id: int, signals: list[Signal]) 
 
     vacancy_ai_signals = by_type.get("AI_HIRING_GROWTH", [])
     github_ai_signals = by_type.get("GITHUB_AI_ACTIVITY", [])
-    ai_signals = vacancy_ai_signals + github_ai_signals
+    publication_ai_signals = by_type.get("PUBLICATION_AI_ACTIVITY", [])
+    ai_signals = vacancy_ai_signals + github_ai_signals + publication_ai_signals
     if ai_signals:
         supporting_tech = [
             signal
             for signal in (
-                by_type.get("TECHNOLOGY_GROWTH", []) + by_type.get("GITHUB_LANGUAGE_GROWTH", [])
+                by_type.get("TECHNOLOGY_GROWTH", [])
+                + by_type.get("GITHUB_LANGUAGE_GROWTH", [])
+                + by_type.get("PUBLICATION_TECHNOLOGY_GROWTH", [])
             )
             if signal.metadata_json.get("value")
             in {"CUDA", "LangChain", "LLM", "PyTorch", "RAG", "TensorFlow", "vLLM"}
         ][:3]
         evidence = ai_signals + supporting_tech
-        independent_sources = vacancy_ai_signals and github_ai_signals
+        source_types = {
+            str(signal.metadata_json.get("source_type", "unknown")) for signal in ai_signals
+        }
+        independent_sources = len(source_types) > 1
         hypotheses.append(
             _create_hypothesis(
                 session,
                 company_id=company_id,
                 hypothesis_type="strategic_hiring_focus",
                 title=(
-                    "AI / ML activity across hiring and GitHub"
+                    "AI / ML activity across independent public sources"
                     if independent_sources
                     else "AI / ML activity increasing"
                 ),
@@ -303,30 +309,30 @@ def _build_hypotheses(session: Session, company_id: int, signals: list[Signal]) 
 
     technology_signals = by_type.get("TECHNOLOGY_GROWTH", [])[:3]
     github_language_signals = by_type.get("GITHUB_LANGUAGE_GROWTH", [])[:3]
-    github_by_language = {
-        signal.metadata_json.get("value"): signal for signal in github_language_signals
-    }
+    publication_technology_signals = by_type.get("PUBLICATION_TECHNOLOGY_GROWTH", [])[:6]
+    technology_by_value: dict[str, list[Signal]] = {}
+    for signal in technology_signals + github_language_signals + publication_technology_signals:
+        value = signal.metadata_json.get("value")
+        if value:
+            technology_by_value.setdefault(str(value), []).append(signal)
     cross_source_technology = [
-        (signal, github_by_language[signal.metadata_json.get("value")])
-        for signal in technology_signals
-        if signal.metadata_json.get("value") in github_by_language
-    ]
+        (value, matching)
+        for value, matching in technology_by_value.items()
+        if len({str(signal.metadata_json.get("source_type", "unknown")) for signal in matching}) > 1
+    ][:3]
     if cross_source_technology:
-        technologies = ", ".join(
-            str(vacancy_signal.metadata_json.get("value"))
-            for vacancy_signal, _ in cross_source_technology
-        )
-        evidence = [signal for pair in cross_source_technology for signal in pair]
+        technologies = ", ".join(value for value, _ in cross_source_technology)
+        evidence = [signal for _, matching in cross_source_technology for signal in matching]
         hypotheses.append(
             _create_hypothesis(
                 session,
                 company_id=company_id,
                 hypothesis_type="technology_shift",
-                title=f"Hiring demand and GitHub activity growing for {technologies}",
+                title=f"Public activity growing for {technologies} across sources",
                 description=(
-                    "The same technologies are growing in published vacancies and public GitHub "
-                    "repositories. This independent evidence strengthens, but does not prove, a "
-                    "technology shift."
+                    "The same technologies are increasingly visible in multiple public source "
+                    "types. This independent evidence strengthens, but does not prove, a "
+                    "company-wide technology shift."
                 ),
                 signals=evidence,
             )
@@ -365,6 +371,23 @@ def _build_hypotheses(session: Session, company_id: int, signals: list[Signal]) 
                 signals=github_language_signals,
             )
         )
+    elif publication_technology_signals:
+        technologies = ", ".join(
+            str(signal.metadata_json.get("value")) for signal in publication_technology_signals[:3]
+        )
+        hypotheses.append(
+            _create_hypothesis(
+                session,
+                company_id=company_id,
+                hypothesis_type="technology_shift",
+                title=f"Growing publication focus on {technologies}",
+                description=(
+                    "These technologies are appearing more often in first-party public "
+                    "communications. Publication focus alone does not prove adoption or migration."
+                ),
+                signals=publication_technology_signals[:3],
+            )
+        )
 
     release_signals = by_type.get("GITHUB_RELEASE_GROWTH", [])
     push_signals = by_type.get("GITHUB_PUSH_ACTIVITY_GROWTH", [])
@@ -382,6 +405,22 @@ def _build_hypotheses(session: Session, company_id: int, signals: list[Signal]) 
                     "company-wide product acceleration."
                 ),
                 signals=github_delivery_signals,
+            )
+        )
+
+    publication_activity_signals = by_type.get("PUBLICATION_ACTIVITY_GROWTH", [])
+    if publication_activity_signals:
+        hypotheses.append(
+            _create_hypothesis(
+                session,
+                company_id=company_id,
+                hypothesis_type="public_communication_activity",
+                title="First-party public communication activity increasing",
+                description=(
+                    "The company is publishing more frequently on its official site or engineering "
+                    "blog. This is an observed communication shift, not proof of a business change."
+                ),
+                signals=publication_activity_signals,
             )
         )
 
